@@ -1,0 +1,1 @@
+"""MindCare API application package."""

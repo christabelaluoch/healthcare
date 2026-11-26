@@ -1,0 +1,38 @@
+# MindCare API — local/production-style composition.
+# Requires Docker Compose v2 (`docker compose up`) or legacy `docker-compose up`.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mindcare-db
+    environment:
+      POSTGRES_USER: mindcare
+      POSTGRES_PASSWORD: mindcare
+      POSTGRES_DB: mindcare
+    ports:
+      - "5433:5432" # host 5433 avoids clashing with a local PostgreSQL on 5432
+    volumes:
+      - mindcare_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mindcare -d mindcare"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: mindcare-api
+    environment:
+      DATABASE_URL: postgresql+psycopg://mindcare:mindcare@db:5432/mindcare
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-secret-change-me}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DEBUG: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mindcare_pgdata:
